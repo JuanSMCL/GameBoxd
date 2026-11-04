@@ -1,0 +1,57 @@
+services:
+  # Nombre del servicio. Otros servicios dentro de la misma red de Docker
+  # (por ejemplo, el backend) podrán conectarse usando el host "postgres".
+  postgres:
+    # Imagen oficial de PostgreSQL. Fijamos la versión mayor (16) para que
+    # el entorno sea reproducible y no cambie al actualizar la imagen.
+    image: postgres:16-alpine
+ 
+    # Nombre fijo del contenedor, para localizarlo fácilmente con "docker ps".
+    container_name: gameboxd-postgres
+ 
+    # Reinicia el contenedor automáticamente si se cae o se reinicia la máquina,
+    # salvo que lo hayamos parado a mano.
+    restart: unless-stopped
+ 
+    # Variables de entorno que la imagen oficial lee SOLO la primera vez que
+    # se crea la base de datos:
+    #  - POSTGRES_DB       -> crea automáticamente la base de datos "gameboxd".
+    #  - POSTGRES_USER     -> usuario administrador de la base de datos.
+    #  - POSTGRES_PASSWORD -> contraseña de ese usuario.
+    # Los valores se leen del archivo .env (si no existe, se usan los
+    # valores por defecto indicados tras ":-").
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gameboxd}
+      POSTGRES_USER: ${POSTGRES_USER:-gameboxd_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gameboxd_pass}
+ 
+    # Mapeo de puertos "puerto_de_tu_PC:puerto_del_contenedor".
+    # Permite conectarte desde tu máquina (DBeaver, psql, IntelliJ...) en localhost:5432.
+    ports:
+      - "5432:5432"
+ 
+    volumes:
+      # Volumen con nombre: guarda los datos de PostgreSQL fuera del contenedor,
+      # así NO se pierden al hacer "docker compose down" (solo con "down -v").
+      - gameboxd_pgdata:/var/lib/postgresql/data
+ 
+      # Carpeta de scripts de inicialización. Postgres ejecuta, en orden
+      # alfabético, todos los .sql de /docker-entrypoint-initdb.d la PRIMERA
+      # vez que se crea la base de datos:
+      #   01_schema.sql -> crea las tablas
+      #   02_seed.sql   -> inserta datos de prueba
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+ 
+    # Comprobación de salud: Docker ejecuta pg_isready cada 10 s para saber si
+    # PostgreSQL ya acepta conexiones. Útil para que otros servicios esperen
+    # a que la base de datos esté lista (depends_on con condition: service_healthy).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gameboxd_user} -d ${POSTGRES_DB:-gameboxd}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+ 
+# Declaración del volumen con nombre usado arriba.
+volumes:
+  gameboxd_pgdata:
+ 
