@@ -58,6 +58,7 @@ CREATE TABLE games (
     -- DATE (sin hora) es suficiente para una fecha de lanzamiento.
     -- Puede ser NULL para juegos aún sin fecha confirmada.
     release_date DATE,
+    last_synced_at TIMESTAMP,
 
     -- URL de la imagen de portada (almacenamos el enlace, no la imagen).
     cover_url    VARCHAR(500)
@@ -98,6 +99,12 @@ CREATE TABLE library (
     -- Cuándo añadió el usuario el juego a su biblioteca.
     date_added TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    platform_id  BIGINT REFERENCES platforms(id) ON DELETE SET NULL,
+    started_at   TIMESTAMP,          -- se rellena al pasar a PLAYING
+    completed_at TIMESTAMP,          -- se rellena al pasar a COMPLETED
+    updated_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+
     -- Restricción clave: un usuario no puede añadir dos veces el mismo juego.
     -- Además, PostgreSQL crea un índice sobre (user_id, game_id), lo que
     -- acelera las consultas del tipo "dame la biblioteca del usuario X".
@@ -130,6 +137,8 @@ CREATE TABLE ratings (
     review     TEXT,
 
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
 
     -- Un usuario solo puede valorar un juego una vez (después podrá editarla).
     CONSTRAINT uq_ratings_user_game UNIQUE (user_id, game_id)
@@ -137,3 +146,26 @@ CREATE TABLE ratings (
 
 -- Índice para calcular rápido la media y listar reseñas de un juego.
 CREATE INDEX idx_ratings_game_id ON ratings(game_id);
+
+CREATE TABLE genres (
+    id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    igdb_id BIGINT       NOT NULL UNIQUE,
+    name    VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE platforms (
+    id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    igdb_id BIGINT       NOT NULL UNIQUE,
+    name    VARCHAR(100) NOT NULL
+);
+CREATE TABLE game_genres (
+    game_id  BIGINT NOT NULL REFERENCES games(id)  ON DELETE CASCADE,
+    genre_id BIGINT NOT NULL REFERENCES genres(id) ON DELETE CASCADE,
+    PRIMARY KEY (game_id, genre_id)
+);
+CREATE TABLE game_platforms (
+    game_id     BIGINT NOT NULL REFERENCES games(id)     ON DELETE CASCADE,
+    platform_id BIGINT NOT NULL REFERENCES platforms(id) ON DELETE CASCADE,
+    PRIMARY KEY (game_id, platform_id)
+);
+
