@@ -70,6 +70,29 @@ CREATE TABLE games (
 -- Biblioteca personal: relación entre un usuario y un videojuego.
 -- Cada fila significa "el usuario X tiene el juego Y en su biblioteca".
 -- ---------------------------------------------------------------------
+CREATE TABLE genres (
+    id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    igdb_id BIGINT       NOT NULL UNIQUE,
+    name    VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE platforms (
+    id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    igdb_id BIGINT       NOT NULL UNIQUE,
+    name    VARCHAR(100) NOT NULL
+);
+CREATE TABLE game_genres (
+    game_id  BIGINT NOT NULL REFERENCES games(id)  ON DELETE CASCADE,
+    genre_id BIGINT NOT NULL REFERENCES genres(id) ON DELETE CASCADE,
+    PRIMARY KEY (game_id, genre_id)
+);
+CREATE TABLE game_platforms (
+    game_id     BIGINT NOT NULL REFERENCES games(id)     ON DELETE CASCADE,
+    platform_id BIGINT NOT NULL REFERENCES platforms(id) ON DELETE CASCADE,
+    PRIMARY KEY (game_id, platform_id)
+);
+
+
 CREATE TABLE library (
     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
@@ -146,26 +169,4 @@ CREATE TABLE ratings (
 
 -- Índice para calcular rápido la media y listar reseñas de un juego.
 CREATE INDEX idx_ratings_game_id ON ratings(game_id);
-
-CREATE TABLE genres (
-    id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    igdb_id BIGINT       NOT NULL UNIQUE,
-    name    VARCHAR(100) NOT NULL
-);
-
-CREATE TABLE platforms (
-    id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    igdb_id BIGINT       NOT NULL UNIQUE,
-    name    VARCHAR(100) NOT NULL
-);
-CREATE TABLE game_genres (
-    game_id  BIGINT NOT NULL REFERENCES games(id)  ON DELETE CASCADE,
-    genre_id BIGINT NOT NULL REFERENCES genres(id) ON DELETE CASCADE,
-    PRIMARY KEY (game_id, genre_id)
-);
-CREATE TABLE game_platforms (
-    game_id     BIGINT NOT NULL REFERENCES games(id)     ON DELETE CASCADE,
-    platform_id BIGINT NOT NULL REFERENCES platforms(id) ON DELETE CASCADE,
-    PRIMARY KEY (game_id, platform_id)
-);
 
