@@ -4,7 +4,7 @@
 
 /** Campos que pedimos a IGDB para cada juego. */
 export const GAME_FIELDS =
-  'name, summary, first_release_date, cover.image_id, genres.name, platforms.name, total_rating';
+  'name, summary, first_release_date, cover.image_id, genres.name, platforms.name, total_rating, total_rating_count';
 
 export interface IgdbNamed {
   id: number;
@@ -20,6 +20,7 @@ export interface IgdbGame {
   genres?: IgdbNamed[];
   platforms?: IgdbNamed[];
   total_rating?: number; // 0-100
+  total_rating_count?: number; // nº de valoraciones (sirve como medida de popularidad)
 }
 
 export interface NamedDto {
@@ -36,6 +37,7 @@ export interface GameDto {
   genres: NamedDto[];
   platforms: NamedDto[];
   rating: number | null; // 0-100, media de crítica y usuarios de IGDB
+  rating_count: number | null; // nº de valoraciones en IGDB
 }
 
 export function coverUrl(imageId: string | undefined, size = 't_cover_big'): string | null {
@@ -60,5 +62,6 @@ export function toGameDto(game: IgdbGame): GameDto {
     genres: toNamed(game.genres),
     platforms: toNamed(game.platforms),
     rating: game.total_rating === undefined ? null : Math.round(game.total_rating),
+    rating_count: game.total_rating_count ?? null,
   };
 }

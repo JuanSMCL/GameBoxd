@@ -1,0 +1,17 @@
+{
+  "name": "gameboxd-frontend",
+  "version": "0.1.0",
+  "description": "GameBoxd - Frontend SPA (HTML5 + TypeScript + Vite)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0"
+  }
+}

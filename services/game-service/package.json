@@ -9,7 +9,8 @@
   "build": "tsc -p tsconfig.build.json",
   "start": "node dist/server.js",
   "typecheck": "tsc --noEmit",
-  "test": "vitest run"
+  "test": "vitest run",
+    "seed:popular": "tsx src/scripts/seedPopular.ts"
   },
   "dependencies": {
     "dotenv": "^17.0.0",

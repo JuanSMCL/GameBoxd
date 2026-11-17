@@ -38,11 +38,16 @@ gamesRouter.get('/platforms', async (_req, res) => {
 });
 
 // GET /games/igdb/1942  -> detalle directamente desde IGDB (no guarda)
+// Incluye local_id: el id en nuestra BD si ya está guardado (o null). El frontend lo
+// necesita para pedir las reseñas del juego (/api/games/:local_id/ratings).
 gamesRouter.get('/igdb/:igdbId', async (req, res) => {
   const igdbId = parseId(req.params.igdbId, 'igdbId');
-  const game = await catalog.getIgdbGame(igdbId);
+  const [game, local] = await Promise.all([
+    catalog.getIgdbGame(igdbId),
+    catalog.findLocalByIgdbId(igdbId),
+  ]);
   if (!game) throw new HttpError(404, 'GAME_NOT_FOUND', 'Juego no encontrado en IGDB');
-  res.json(game);
+  res.json({ ...game, local_id: local?.id ?? null });
 });
 
 // POST /games/import  { "igdb_id": 1942 }  -> guarda/actualiza en la BD y devuelve el juego local
@@ -59,10 +64,15 @@ gamesRouter.get('/:id', async (req, res) => {
   res.json(game);
 });
 
-// GET /games?page=1&page_size=20  -> catálogo local paginado
+// GET /games?page=1&page_size=20&sort=popular  -> catálogo local paginado
+// sort: 'title' (por defecto) o 'popular' (más valorados en IGDB primero)
 gamesRouter.get('/', async (req, res) => {
   const page = parseLimit(req.query.page, 1, 100000);
   const pageSize = parseLimit(req.query.page_size, 20, 100);
-  const { items, total } = await catalog.listLocalGames(page, pageSize);
+  const sort = req.query.sort ?? 'title';
+  if (sort !== 'title' && sort !== 'popular') {
+    throw new HttpError(400, 'INVALID_PARAM', "sort debe ser 'title' o 'popular'");
+  }
+  const { items, total } = await catalog.listLocalGames(page, pageSize, sort);
   res.json({ items, total, page, page_size: pageSize });
 });

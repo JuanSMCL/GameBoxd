@@ -5,7 +5,7 @@ import { HttpError, IgdbUnavailableError } from '../errors.js';
 import { igdbQuery, sanitizeSearch } from '../igdb/client.js';
 import { GAME_FIELDS, toGameDto, toNamed, type GameDto, type IgdbGame, type IgdbNamed, type NamedDto } from '../igdb/mapper.js';
 import * as games from '../repositories/games.js';
-import type { LocalGame } from '../repositories/games.js';
+import type { GameSort, LocalGame } from '../repositories/games.js';
 
 // ---------- Consultas a IGDB (no guardan nada) ----------
 
@@ -40,7 +40,22 @@ export const listPlatforms = () => cachedList('platforms');
 // ---------- Catálogo local ----------
 
 export const getLocalGame = (id: number) => games.findById(id);
-export const listLocalGames = (page: number, pageSize: number) => games.listGames(page, pageSize);
+export const findLocalByIgdbId = (igdbId: number) => games.findByIgdbId(igdbId);
+export const listLocalGames = (page: number, pageSize: number, sort: GameSort = 'title') =>
+  games.listGames(page, pageSize, sort);
+
+/**
+ * Juegos más populares de IGDB (por número de valoraciones), sin ediciones ni versiones.
+ * Lo usa el script seed:popular. IGDB devuelve como máximo 500 por petición.
+ */
+export async function fetchPopularFromIgdb(limit: number, offset: number): Promise<GameDto[]> {
+  const rows = await igdbQuery<IgdbGame>(
+    'games',
+    `fields ${GAME_FIELDS}; where total_rating_count > 0 & version_parent = null; ` +
+      `sort total_rating_count desc; limit ${limit}; offset ${offset};`,
+  );
+  return rows.map(toGameDto);
+}
 
 function isFresh(lastSyncedAt: Date | null): boolean {
   if (!lastSyncedAt) return false;

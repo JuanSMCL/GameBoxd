@@ -15,6 +15,8 @@ export interface LocalGame {
   description: string | null;
   release_date: string | null;
   cover_url: string | null;
+  rating: number | null; // 0-100 (IGDB)
+  rating_count: number | null;
   last_synced_at: Date | null;
   genres: LocalNamed[];
   platforms: LocalNamed[];
@@ -26,11 +28,22 @@ export interface GameListItem {
   title: string;
   release_date: string | null;
   cover_url: string | null;
+  rating: number | null;
 }
+
+export type GameSort = 'title' | 'popular';
+
+// Columnas de ORDER BY permitidas. NUNCA se interpola texto del usuario directamente en SQL:
+// el usuario elige una clave ('title' | 'popular') y aquí se traduce a SQL fijo.
+const ORDER_BY: Record<GameSort, string> = {
+  title: 'title',
+  popular: 'igdb_rating_count DESC NULLS LAST, title',
+};
 
 // Un juego con sus géneros y plataformas en una sola consulta (json_agg los agrupa en arrays)
 const SELECT_GAME = `
-  SELECT g.id, g.igdb_id, g.title, g.description, g.release_date, g.cover_url, g.last_synced_at,
+  SELECT g.id, g.igdb_id, g.title, g.description, g.release_date, g.cover_url,
+    g.igdb_rating AS rating, g.igdb_rating_count AS rating_count, g.last_synced_at,
     COALESCE((
       SELECT json_agg(json_build_object('id', ge.id, 'igdb_id', ge.igdb_id, 'name', ge.name) ORDER BY ge.name)
       FROM game_genres gg JOIN genres ge ON ge.id = gg.genre_id
@@ -54,16 +67,21 @@ export async function findByIgdbId(igdbId: number): Promise<LocalGame | null> {
   return rows[0] ?? null;
 }
 
-export async function listGames(page: number, pageSize: number): Promise<{ items: GameListItem[]; total: number }> {
+export async function listGames(
+  page: number,
+  pageSize: number,
+  sort: GameSort = 'title',
+): Promise<{ items: GameListItem[]; total: number }> {
   const offset = (page - 1) * pageSize;
   const [items, count] = await Promise.all([
     pool.query<GameListItem>(
-      'SELECT id, igdb_id, title, release_date, cover_url FROM games ORDER BY title LIMIT $1 OFFSET $2',
+      `SELECT id, igdb_id, title, release_date, cover_url, igdb_rating AS rating
+       FROM games ORDER BY ${ORDER_BY[sort]} LIMIT $1 OFFSET $2`,
       [pageSize, offset],
     ),
     pool.query<{ total: number }>('SELECT COUNT(*)::int AS total FROM games'),
   ]);
-  return { items: items.rows, total: count.rows[0].total };
+   return { items: items.rows, total: count.rows[0]?.total ?? 0 };
 }
 
 /**
@@ -77,18 +95,25 @@ export async function upsertGame(game: GameDto): Promise<number> {
     await client.query('BEGIN');
 
     const { rows } = await client.query<{ id: number }>(
-      `INSERT INTO games (igdb_id, title, description, release_date, cover_url, last_synced_at)
-       VALUES ($1, $2, $3, $4, $5, now())
+      `INSERT INTO games (igdb_id, title, description, release_date, cover_url,
+                          igdb_rating, igdb_rating_count, last_synced_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, now())
        ON CONFLICT (igdb_id) DO UPDATE SET
          title = EXCLUDED.title,
          description = EXCLUDED.description,
          release_date = EXCLUDED.release_date,
          cover_url = EXCLUDED.cover_url,
+         igdb_rating = EXCLUDED.igdb_rating,
+         igdb_rating_count = EXCLUDED.igdb_rating_count,
          last_synced_at = now()
        RETURNING id`,
-      [game.igdb_id, game.title, game.description, game.release_date, game.cover_url],
+      [
+        game.igdb_id, game.title, game.description, game.release_date, game.cover_url,
+        game.rating, game.rating_count,
+      ],
     );
-    const gameId = rows[0].id;
+    const gameId = rows[0]?.id;
+    if (gameId === undefined) throw new Error(`No se pudo guardar el juego ${game.igdb_id}`)
 
     await replaceLinks(client, gameId, game.genres, 'genres', 'game_genres', 'genre_id');
     await replaceLinks(client, gameId, game.platforms, 'platforms', 'game_platforms', 'platform_id');
@@ -120,9 +145,12 @@ async function replaceLinks(
        RETURNING id`,
       [item.igdb_id, item.name],
     );
+
+    const linkedId = rows[0]?.id;
+    if (linkedId === undefined) throw new Error(`No se pudo guardar ${table}: ${item.name}`);
     await client.query(
       `INSERT INTO ${linkTable} (game_id, ${linkColumn}) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-      [gameId, rows[0].id],
+      [gameId, linkedId],
     );
   }
 }
