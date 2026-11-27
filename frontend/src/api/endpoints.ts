@@ -1,9 +1,9 @@
 // Una función por endpoint del Gateway. Las vistas usan SOLO estas funciones,
 // nunca fetch directamente: si cambia una URL, se cambia en un único sitio.
 import type {
-  GameRatings, IgdbGame, LibraryEntry, LocalGameListItem, Named, Page, Rating, Stats, Status,
-  TokenResponse, User,
-} from '../types';
+  GameRatings, IgdbGame, LibraryEntry, LocalGameListItem, Named, Page, Rating, RecommendationResponse,
+  Stats, Status, TokenResponse, User,
+} from '../../../../Downloads/fase7-recomendaciones/GameBoxd/frontend/src/types';
 import { api } from './client';
 
 // ---------- Auth ----------
@@ -59,3 +59,8 @@ export const deleteRating = (id: number) => api<void>(`/ratings/${id}`, { method
 
 // ---------- Estadísticas ----------
 export const getStats = () => api<Stats>('/stats/me');
+
+// ---------- Recomendaciones ----------
+// refresh = true: pide unas nuevas en lugar de las guardadas en caché
+export const getRecommendations = (refresh = false) =>
+  api<RecommendationResponse>(`/recommendations${refresh ? '?refresh=1' : ''}`);

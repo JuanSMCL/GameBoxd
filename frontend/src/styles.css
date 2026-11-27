@@ -199,6 +199,20 @@ textarea.input { resize: vertical; }
 .library-row__actions { display: flex; gap: 0.5rem; align-items: center; }
 .library-row__actions .select { width: auto; }
 
+/* ---------- Recomendaciones ---------- */
+.page-header--row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.reco-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.reco {
+  display: grid; grid-template-columns: 110px 1fr; gap: 1rem; padding: 0.9rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.reco__cover { width: 110px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; }
+.reco__cover.cover--empty { font-size: 0.75rem; }
+.reco__body { display: grid; align-content: start; gap: 0.35rem; min-width: 0; }
+.reco__title { font-weight: 700; color: var(--text); }
+.reco__body .chips { margin: 0.15rem 0 0; }
+.reco__reason { margin: 0.25rem 0 0; padding-left: 0.75rem; border-left: 3px solid var(--accent); font-size: 0.92rem; }
+
 /* ---------- Mensajes ---------- */
 .alert { padding: 0.75rem 1rem; border-radius: var(--radius); font-size: 0.9rem; }
 .alert ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }

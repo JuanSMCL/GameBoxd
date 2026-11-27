@@ -10,6 +10,7 @@ import { loginView, registerView } from './views/auth';
 import { gameDetailView } from './views/gameDetail';
 import { homeView } from './views/home';
 import { libraryView } from './views/library';
+import { recommendationsView } from './views/recommendations';
 import { reviewsView } from './views/reviews';
 import { searchView } from './views/search';
 import { statsView } from './views/stats';
@@ -23,11 +24,13 @@ addRoute('/game/:igdbId', gameDetailView);
 addRoute('/library', libraryView);
 addRoute('/reviews', reviewsView);
 addRoute('/stats', statsView);
+addRoute('/recommendations', recommendationsView);
 
 // ---------- Estructura de la página ----------
 const NAV_LINKS: [string, string][] = [
   ['/', 'Inicio'],
   ['/search', 'Buscar'],
+  ['/recommendations', 'Para ti'],
   ['/library', 'Mi biblioteca'],
   ['/reviews', 'Mis reseñas'],
   ['/stats', 'Estadísticas'],

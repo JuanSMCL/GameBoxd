@@ -6,6 +6,7 @@
 //   /api/users|library|ratings|stats -> User & Library (requiere token)
 //   POST /api/library, /api/ratings -> orquestación Game Service + User & Library
 //   /api/games/*                    -> Game Service    (pública)
+//   GET /api/recommendations        -> orquestación User & Library + Game Service (requiere token)
 //
 // EL ORDEN IMPORTA: Express usa la primera ruta que coincide. Por eso
 // /api/games/:id/ratings va ANTES que /api/games, y los POST orquestados
@@ -19,6 +20,7 @@ import { healthHandler } from './health.js';
 import { requestLogger } from './logger.js';
 import { withGameResolution } from './orchestration.js';
 import { proxyTo } from './proxy.js';
+import { recommendationsHandler } from './recommendations.js';
 import type { ServiceTarget } from './services.js';
 
 export interface AppOptions {
@@ -53,6 +55,7 @@ export function createApp(options: Partial<AppOptions> = {}) {
   // Orquestación (necesitan los dos servicios)
   app.post('/api/library', requireAuth, json, withGameResolution(userService, gameService, '/library'));
   app.post('/api/ratings', requireAuth, json, withGameResolution(userService, gameService, '/ratings'));
+  app.get('/api/recommendations', requireAuth, recommendationsHandler(userService, gameService));
 
   // User & Library Service: rutas públicas
   app.use('/api/auth', raw, toUser);

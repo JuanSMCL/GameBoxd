@@ -104,3 +104,20 @@ export interface Stats {
   by_platform: NameCount[];
   completed_per_month: { month: string; count: number }[];
 }
+
+export interface Recommendation {
+  igdb_id: number;
+  title: string;
+  cover_url: string | null;
+  release_date: string | null;
+  rating: number | null;
+  genres: string[];
+  reason: string;
+}
+
+export interface RecommendationResponse {
+  source: 'llm' | 'basic' | 'popular';
+  top_genres: { name: string; score: number }[];
+  recommendations: Recommendation[];
+  generated_at: string;
+}

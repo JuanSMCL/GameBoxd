@@ -1,0 +1,618 @@
+openapi: 3.0.3
+info:
+  title: GameBoxd API (API Gateway)
+  version: 1.0.0
+  description: |
+    API pública de GameBoxd. Es la única que usa el frontend: el Gateway verifica el token,
+    reenvía cada petición al microservicio correspondiente y combina varios servicios cuando hace falta.
+
+    - Autenticación: JWT en la cabecera `Authorization: Bearer <token>` (se obtiene en `/auth/login`).
+    - Errores: siempre con el formato `Error`.
+    - La documentación interna del User & Library Service la genera FastAPI en `http://localhost:8000/docs`.
+servers:
+  - url: http://localhost:8080/api
+    description: Docker (a través de nginx)
+  - url: http://localhost:3000/api
+    description: Gateway directo (local o Docker)
+
+tags:
+  - name: Auth
+  - name: Juegos
+  - name: Biblioteca
+  - name: Valoraciones
+  - name: Estadísticas
+  - name: Recomendaciones
+  - name: Sistema
+
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [Sistema]
+      summary: Estado del Gateway y de los microservicios
+      security: []
+      responses:
+        '200':
+          description: Todo funciona
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          description: Algún microservicio no responde
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Registrar un usuario
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username: { type: string, minLength: 3, maxLength: 50, example: juan }
+                email: { type: string, format: email, example: juan@example.com }
+                password: { type: string, minLength: 8, maxLength: 72, example: password123 }
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Iniciar sesión (formulario)
+      description: En `username` se acepta el nombre de usuario o el email.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: Token JWT
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string, example: bearer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /users/me:
+    get:
+      tags: [Auth]
+      summary: Perfil del usuario autenticado
+      responses:
+        '200':
+          description: Usuario
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /games/search:
+    get:
+      tags: [Juegos]
+      summary: Buscar juegos en IGDB
+      security: []
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2 }, example: zelda }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Resultados de IGDB
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/IgdbGame' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /games/igdb/{igdbId}:
+    get:
+      tags: [Juegos]
+      summary: Detalle de un juego desde IGDB
+      security: []
+      parameters:
+        - { name: igdbId, in: path, required: true, schema: { type: integer }, example: 1942 }
+      responses:
+        '200':
+          description: Juego, con `local_id` si ya está guardado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/IgdbGame'
+                  - type: object
+                    properties:
+                      local_id: { type: integer, nullable: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /games:
+    get:
+      tags: [Juegos]
+      summary: Catálogo local paginado
+      security: []
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: page_size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+        - { name: sort, in: query, schema: { type: string, enum: [title, popular], default: title } }
+      responses:
+        '200':
+          description: Página de juegos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/GameSummary' }
+                  total: { type: integer }
+                  page: { type: integer }
+                  page_size: { type: integer }
+
+  /games/{id}:
+    get:
+      tags: [Juegos]
+      summary: Juego guardado en la base de datos
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Juego con géneros y plataformas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LocalGame' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /games/genres:
+    get:
+      tags: [Juegos]
+      summary: Géneros de IGDB
+      security: []
+      responses:
+        '200':
+          description: Lista de géneros
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Named' }
+
+  /games/platforms:
+    get:
+      tags: [Juegos]
+      summary: Plataformas de IGDB
+      security: []
+      responses:
+        '200':
+          description: Lista de plataformas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Named' }
+
+  /games/{id}/ratings:
+    get:
+      tags: [Valoraciones]
+      summary: Reseñas públicas y media de un juego
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, description: Id LOCAL del juego, schema: { type: integer } }
+      responses:
+        '200':
+          description: Reseñas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GameRatings' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /library:
+    get:
+      tags: [Biblioteca]
+      summary: Biblioteca del usuario
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/Status' } }
+        - { name: favourite, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Entradas de la biblioteca
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LibraryEntry' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Biblioteca]
+      summary: Añadir un juego
+      description: |
+        Acepta `igdb_id` (de la búsqueda) **o** `game_id` (id local).
+        Con `igdb_id`, el Gateway importa antes el juego en el Game Service.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                igdb_id: { type: integer, example: 1942 }
+                game_id: { type: integer }
+                status: { $ref: '#/components/schemas/Status' }
+                favourite: { type: boolean, default: false }
+                platform_id: { type: integer, nullable: true }
+      responses:
+        '201':
+          description: Entrada creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LibraryEntry' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /library/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [Biblioteca]
+      summary: Cambiar estado, favorito, plataforma o fechas
+      description: Al pasar a PLAYING se rellena `started_at`; a COMPLETED, `completed_at`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { $ref: '#/components/schemas/Status' }
+                favourite: { type: boolean }
+                platform_id: { type: integer, nullable: true }
+                started_at: { type: string, format: date-time, nullable: true }
+                completed_at: { type: string, format: date-time, nullable: true }
+      responses:
+        '200':
+          description: Entrada actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LibraryEntry' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Biblioteca]
+      summary: Quitar de la biblioteca
+      responses:
+        '204': { description: Eliminado }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /ratings/me:
+    get:
+      tags: [Valoraciones]
+      summary: Mis valoraciones
+      responses:
+        '200':
+          description: Valoraciones del usuario
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Rating' }
+
+  /ratings:
+    post:
+      tags: [Valoraciones]
+      summary: Valorar un juego
+      description: Acepta `igdb_id` o `game_id`, igual que `POST /library`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [score]
+              properties:
+                igdb_id: { type: integer }
+                game_id: { type: integer }
+                score: { $ref: '#/components/schemas/Score' }
+                review: { type: string, maxLength: 5000, nullable: true }
+      responses:
+        '201':
+          description: Valoración creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rating' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /ratings/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [Valoraciones]
+      summary: Editar una valoración
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                score: { $ref: '#/components/schemas/Score' }
+                review: { type: string, nullable: true }
+      responses:
+        '200':
+          description: Valoración actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rating' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Valoraciones]
+      summary: Borrar una valoración
+      responses:
+        '204': { description: Eliminada }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /stats/me:
+    get:
+      tags: [Estadísticas]
+      summary: Estadísticas del usuario
+      responses:
+        '200':
+          description: Estadísticas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Stats' }
+
+  /recommendations:
+    get:
+      tags: [Recomendaciones]
+      summary: Recomendaciones personalizadas
+      description: |
+        El Gateway reúne la biblioteca y las valoraciones del usuario y se las envía al Game Service.
+        `source` indica cómo se generaron: `llm` (IA), `basic` (géneros favoritos) o `popular` (usuario sin datos).
+      parameters:
+        - { name: refresh, in: query, description: '1 = ignorar la caché', schema: { type: string, enum: ['1'] } }
+        - { name: llm, in: query, description: '0 = solo algoritmo básico', schema: { type: string, enum: ['0'] } }
+      responses:
+        '200':
+          description: Recomendaciones
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recommendations' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    BadRequest:
+      description: Petición no válida
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthorized:
+      description: Falta el token o no es válido
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: No encontrado (también si el recurso es de otro usuario)
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Conflict:
+      description: Ya existe (usuario, juego en la biblioteca o valoración)
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    ValidationError:
+      description: Datos no válidos, con el detalle por campo
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    ServiceUnavailable:
+      description: Un servicio o IGDB no responde
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: CONFLICT }
+            message: { type: string, example: El juego ya está en tu biblioteca }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string, example: score }
+                  message: { type: string }
+
+    Health:
+      type: object
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        services:
+          type: object
+          properties:
+            user_library: { type: string, enum: [ok, down] }
+            game: { type: string, enum: [ok, down] }
+
+    Status:
+      type: string
+      enum: [WISHLIST, PLAYING, COMPLETED, DROPPED]
+
+    Score:
+      type: number
+      minimum: 0.5
+      maximum: 5
+      multipleOf: 0.5
+      example: 4.5
+
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        email: { type: string }
+        created_at: { type: string, format: date-time }
+
+    Named:
+      type: object
+      properties:
+        igdb_id: { type: integer }
+        name: { type: string }
+
+    GameSummary:
+      type: object
+      properties:
+        id: { type: integer }
+        igdb_id: { type: integer }
+        title: { type: string }
+        cover_url: { type: string, nullable: true }
+        release_date: { type: string, format: date, nullable: true }
+
+    IgdbGame:
+      type: object
+      properties:
+        igdb_id: { type: integer }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        release_date: { type: string, format: date, nullable: true }
+        cover_url: { type: string, nullable: true }
+        genres: { type: array, items: { $ref: '#/components/schemas/Named' } }
+        platforms: { type: array, items: { $ref: '#/components/schemas/Named' } }
+        rating: { type: integer, nullable: true, description: 0-100 }
+        rating_count: { type: integer, nullable: true }
+
+    LocalGame:
+      allOf:
+        - $ref: '#/components/schemas/GameSummary'
+        - type: object
+          properties:
+            description: { type: string, nullable: true }
+            rating: { type: integer, nullable: true }
+            rating_count: { type: integer, nullable: true }
+            genres: { type: array, items: { $ref: '#/components/schemas/Named' } }
+            platforms: { type: array, items: { $ref: '#/components/schemas/Named' } }
+
+    LibraryEntry:
+      type: object
+      properties:
+        id: { type: integer }
+        status: { $ref: '#/components/schemas/Status' }
+        favourite: { type: boolean }
+        date_added: { type: string, format: date-time }
+        started_at: { type: string, format: date-time, nullable: true }
+        completed_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time }
+        game: { $ref: '#/components/schemas/GameSummary' }
+        platform:
+          type: object
+          nullable: true
+          properties:
+            id: { type: integer }
+            name: { type: string }
+
+    Rating:
+      type: object
+      properties:
+        id: { type: integer }
+        score: { $ref: '#/components/schemas/Score' }
+        review: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        game: { $ref: '#/components/schemas/GameSummary' }
+
+    GameRatings:
+      type: object
+      properties:
+        game_id: { type: integer }
+        average: { type: number, nullable: true }
+        count: { type: integer }
+        ratings:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              username: { type: string }
+              score: { $ref: '#/components/schemas/Score' }
+              review: { type: string, nullable: true }
+              created_at: { type: string, format: date-time }
+
+    NameCount:
+      type: object
+      properties:
+        name: { type: string }
+        count: { type: integer }
+
+    Stats:
+      type: object
+      properties:
+        total_games: { type: integer }
+        by_status:
+          type: object
+          properties:
+            WISHLIST: { type: integer }
+            PLAYING: { type: integer }
+            COMPLETED: { type: integer }
+            DROPPED: { type: integer }
+        favourites: { type: integer }
+        ratings_count: { type: integer }
+        average_score: { type: number, nullable: true }
+        top_genres: { type: array, items: { $ref: '#/components/schemas/NameCount' } }
+        by_platform: { type: array, items: { $ref: '#/components/schemas/NameCount' } }
+        completed_per_month:
+          type: array
+          items:
+            type: object
+            properties:
+              month: { type: string, example: 2026-11 }
+              count: { type: integer }
+
+    Recommendations:
+      type: object
+      properties:
+        source: { type: string, enum: [llm, basic, popular] }
+        top_genres:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              score: { type: number }
+        recommendations:
+          type: array
+          items:
+            type: object
+            properties:
+              igdb_id: { type: integer }
+              title: { type: string }
+              cover_url: { type: string, nullable: true }
+              release_date: { type: string, format: date, nullable: true }
+              rating: { type: integer, nullable: true }
+              genres: { type: array, items: { type: string } }
+              reason: { type: string }
+        generated_at: { type: string, format: date-time }

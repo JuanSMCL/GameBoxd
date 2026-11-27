@@ -1,57 +1,123 @@
+# =====================================================================
+# GameBoxd - sistema completo con Docker Compose
+# =====================================================================
+#   cp .env.example .env        (y rellena JWT_SECRET y las claves de Twitch)
+#   docker compose up --build
+#   -> http://localhost:8080
+#
+# Solo se publican el frontend (8080) y el Gateway (3000, útil para probar con curl).
+# Los microservicios y PostgreSQL solo son accesibles dentro de la red de Docker:
+# se comunican por el nombre del servicio (postgres, game-service, ...).
+# =====================================================================
+name: gameboxd
+
 services:
-  # Nombre del servicio. Otros servicios dentro de la misma red de Docker
-  # (por ejemplo, el backend) podrán conectarse usando el host "postgres".
+  # ---------------------------------------------------------------
+  # Base de datos
+  # ---------------------------------------------------------------
   postgres:
-    # Imagen oficial de PostgreSQL. Fijamos la versión mayor (16) para que
-    # el entorno sea reproducible y no cambie al actualizar la imagen.
     image: postgres:16-alpine
- 
-    # Nombre fijo del contenedor, para localizarlo fácilmente con "docker ps".
     container_name: gameboxd-postgres
- 
-    # Reinicia el contenedor automáticamente si se cae o se reinicia la máquina,
-    # salvo que lo hayamos parado a mano.
     restart: unless-stopped
- 
-    # Variables de entorno que la imagen oficial lee SOLO la primera vez que
-    # se crea la base de datos:
-    #  - POSTGRES_DB       -> crea automáticamente la base de datos "gameboxd".
-    #  - POSTGRES_USER     -> usuario administrador de la base de datos.
-    #  - POSTGRES_PASSWORD -> contraseña de ese usuario.
-    # Los valores se leen del archivo .env (si no existe, se usan los
-    # valores por defecto indicados tras ":-").
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-gameboxd}
       POSTGRES_USER: ${POSTGRES_USER:-gameboxd_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gameboxd_pass}
- 
-    # Mapeo de puertos "puerto_de_tu_PC:puerto_del_contenedor".
-    # Permite conectarte desde tu máquina (DBeaver, psql, IntelliJ...) en localhost:5432.
-    ports:
-      - "5432:5432"
- 
     volumes:
-      # Volumen con nombre: guarda los datos de PostgreSQL fuera del contenedor,
-      # así NO se pierden al hacer "docker compose down" (solo con "down -v").
+      # Datos persistentes (solo se borran con "docker compose down -v")
       - gameboxd_pgdata:/var/lib/postgresql/data
- 
-      # Carpeta de scripts de inicialización. Postgres ejecuta, en orden
-      # alfabético, todos los .sql de /docker-entrypoint-initdb.d la PRIMERA
-      # vez que se crea la base de datos:
-      #   01_schema.sql -> crea las tablas
-      #   02_seed.sql   -> inserta datos de prueba
+      # Primera vez: 01_schema.sql, 02_seed.sql y 99_migrations.sh (en ese orden)
       - ./db/init:/docker-entrypoint-initdb.d:ro
- 
-    # Comprobación de salud: Docker ejecuta pg_isready cada 10 s para saber si
-    # PostgreSQL ya acepta conexiones. Útil para que otros servicios esperen
-    # a que la base de datos esté lista (depends_on con condition: service_healthy).
+      # Migraciones que aplica 99_migrations.sh
+      - ./db/migrations:/migrations:ro
+    # Descomenta para conectar PyCharm/DBeaver a la BD de Docker en localhost:5434
+    # ports:
+    #   - "5434:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gameboxd_user} -d ${POSTGRES_DB:-gameboxd}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------
+  # User & Library Service (Python + FastAPI)
+  # ---------------------------------------------------------------
+  user-library-service:
+    build: ../Downloads/fase8-docker-integracion/GameBoxd/services/user-library-service
+    container_name: gameboxd-user-library
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-gameboxd_user}:${POSTGRES_PASSWORD:-gameboxd_pass}@postgres:5432/${POSTGRES_DB:-gameboxd}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el fichero .env}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
       timeout: 5s
       retries: 5
- 
-# Declaración del volumen con nombre usado arriba.
+
+  # ---------------------------------------------------------------
+  # Game Service (Node.js) - catálogo, IGDB y recomendaciones
+  # ---------------------------------------------------------------
+  game-service:
+    build: ../Downloads/fase8-docker-integracion/GameBoxd/services/game-service
+    container_name: gameboxd-game-service
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-gameboxd_user}:${POSTGRES_PASSWORD:-gameboxd_pass}@postgres:5432/${POSTGRES_DB:-gameboxd}
+      TWITCH_CLIENT_ID: ${TWITCH_CLIENT_ID:?Define TWITCH_CLIENT_ID en el fichero .env}
+      TWITCH_CLIENT_SECRET: ${TWITCH_CLIENT_SECRET:?Define TWITCH_CLIENT_SECRET en el fichero .env}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------
+  # API Gateway (Node.js)
+  # ---------------------------------------------------------------
+  api-gateway:
+    build: ../Downloads/fase8-docker-integracion/GameBoxd/api-gateway
+    container_name: gameboxd-api-gateway
+    restart: unless-stopped
+    environment:
+      USER_SERVICE_URL: http://user-library-service:8000
+      GAME_SERVICE_URL: http://game-service:3001
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el fichero .env}
+      CORS_ORIGIN: http://localhost:${FRONTEND_PORT:-8080}
+    ports:
+      - "${GATEWAY_PORT:-3000}:3000"
+    depends_on:
+      user-library-service:
+        condition: service_healthy
+      game-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------
+  # Frontend (Vite build servido por nginx)
+  # ---------------------------------------------------------------
+  frontend:
+    build: ../Downloads/fase8-docker-integracion/GameBoxd/frontend
+    container_name: gameboxd-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
 volumes:
   gameboxd_pgdata:
- 
