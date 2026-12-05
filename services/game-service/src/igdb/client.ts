@@ -1,6 +1,4 @@
 // Cliente HTTP de IGDB.
-// Las consultas son POST con un cuerpo de texto en el lenguaje de IGDB (Apicalypse), p. ej.:
-//   search "witcher"; fields name, cover.image_id; limit 10;
 import { config } from '../config.js';
 import { HttpError, IgdbUnavailableError } from '../errors.js';
 import { getAccessToken, invalidateToken } from './auth.js';

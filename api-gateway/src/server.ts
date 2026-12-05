@@ -1,6 +1,4 @@
 // Punto de entrada: arranca el Gateway.
-//   Desarrollo: npm run dev
-//   Producción: npm run build && npm start
 import { createApp } from './app.js';
 import { config } from './config.js';
 

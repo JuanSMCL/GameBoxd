@@ -1,9 +1,3 @@
-"""Estadísticas del usuario.
-
-Se escriben en SQL "a mano" (text) porque son agregaciones: así se leen igual
-que las consultas que pruebas en la consola de PyCharm/DBeaver.
-Los parámetros van siempre como :uid (nunca concatenados) para evitar inyección SQL.
-"""
 from fastapi import APIRouter
 from sqlalchemy import text
 

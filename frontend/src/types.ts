@@ -1,7 +1,3 @@
-// Tipos que reflejan las respuestas JSON de la API (a través del Gateway).
-// Si cambias un endpoint en el backend, actualiza aquí su tipo y TypeScript
-// te señalará todo el código del frontend que hay que adaptar.
-
 export type Status = 'WISHLIST' | 'PLAYING' | 'COMPLETED' | 'DROPPED';
 
 export interface User {

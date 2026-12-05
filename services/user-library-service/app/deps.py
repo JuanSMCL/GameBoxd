@@ -1,9 +1,3 @@
-"""Dependencias reutilizables en los endpoints.
-
-Uso en una ruta:
-    def mi_endpoint(db: DbSession, user: CurrentUser): ...
-FastAPI se encarga de abrir la sesión y de validar el token antes de entrar.
-"""
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status

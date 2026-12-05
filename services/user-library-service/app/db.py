@@ -1,8 +1,3 @@
-"""Conexión con PostgreSQL mediante SQLAlchemy 2.0.
-
-IMPORTANTE: las tablas NO se crean desde aquí (no hay Base.metadata.create_all).
-Las crean los scripts SQL de db/init/. Los modelos solo "mapean" esas tablas.
-"""
 from collections.abc import Iterator
 
 from sqlalchemy import create_engine

@@ -1,5 +1,4 @@
 // Reenvío "transparente" de peticiones: /api/xxx -> <servicio>/xxx
-// Se reenvían el método, la query (?status=...), el cuerpo y las cabeceras necesarias.
 import type { RequestHandler } from 'express';
 import { callService, sendUpstream, type ServiceTarget } from './services.js';
 

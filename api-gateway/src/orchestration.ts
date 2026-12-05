@@ -1,10 +1,4 @@
 // Orquestación: peticiones que necesitan a los DOS microservicios.
-//
-// El frontend solo conoce el igdb_id (viene de la búsqueda en IGDB), pero las
-// tablas library y ratings necesitan el id LOCAL del juego. Así que:
-//   1. Game Service:        POST /games/import { igdb_id }  -> guarda el juego y devuelve su id
-//   2. User & Library:      POST /library { game_id, ... }  (o /ratings)
-// Si el frontend ya envía game_id, se salta el paso 1.
 import type { RequestHandler } from 'express';
 import { HttpError } from './errors.js';
 import { callService, sendUpstream, type ServiceTarget } from './services.js';

@@ -11,5 +11,5 @@
     "noEmit": true
   },
   "include": ["src",
-    "../../Downloads/api-gateway/tests", "vitest.config.ts"]
+    "tests", "vitest.config.ts"]
 }

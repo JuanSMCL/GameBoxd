@@ -1,12 +1,3 @@
-// Pequeña utilidad para crear elementos HTML desde TypeScript.
-//
-//   h('a', { href: '#/library', class: 'nav-link' }, 'Mi biblioteca')
-//   h('button', { onclick: () => guardar() }, 'Guardar')
-//
-// SEGURIDAD: los textos se insertan como nodos de texto (textContent), nunca como HTML.
-// Así una reseña que contenga "<script>" se muestra como texto y no se ejecuta (XSS).
-// Por eso en este proyecto NO se usa innerHTML con datos de la API.
-
 type Child = Node | string | number | null | undefined | false;
 type Attrs = Record<string, unknown>;
 

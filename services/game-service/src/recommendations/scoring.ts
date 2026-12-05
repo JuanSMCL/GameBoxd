@@ -1,9 +1,3 @@
-// Algoritmo básico de recomendación. Son funciones PURAS (sin BD ni red):
-// reciben datos y devuelven datos, por eso son muy fáciles de testear.
-//
-// 1. Cada juego del perfil tiene un "peso" según cómo lo valoró el usuario.
-// 2. Cada género suma los pesos de los juegos que lo tienen -> géneros favoritos.
-// 3. Cada candidato puntúa según sus géneros favoritos, su nota en IGDB y su popularidad.
 import type { Candidate, GenreRef, GenreScore, ProfileItem, RankedCandidate, Recommendation } from './types.js';
 
 /** Cuánto dice este juego sobre los gustos del usuario (positivo = le gusta). */

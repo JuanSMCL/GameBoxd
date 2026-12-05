@@ -1,14 +1,3 @@
-// POST /recommendations
-// Lo llama SOLO el API Gateway, que envía el perfil del usuario (biblioteca + valoraciones).
-// Así el Game Service no necesita acceder a las tablas de usuarios, que no son suyas.
-//
-// Cuerpo:
-// {
-//   "items": [{ "igdb_id": 1942, "title": "The Witcher 3", "status": "COMPLETED", "favourite": true, "score": 5 }],
-//   "limit": 8,          (opcional, 1-20)
-//   "refresh": false,    (opcional: true = ignorar caché)
-//   "use_llm": true      (opcional: false = solo algoritmo básico)
-// }
 import { Router } from 'express';
 import { HttpError } from '../errors.js';
 import { recommend } from '../recommendations/recommender.js';

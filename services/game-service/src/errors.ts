@@ -1,5 +1,4 @@
 // Errores HTTP y manejadores comunes.
-// Todas las respuestas de error tienen el mismo formato: { "error": { "code", "message" } }
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 
 export class HttpError extends Error {

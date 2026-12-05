@@ -1,26 +1,14 @@
-// Orquesta el sistema de recomendaciones:
-//
-//   perfil del usuario
-//     -> géneros de sus juegos (BD)              -> géneros favoritos (scoring.ts)
-//     -> candidatos con esos géneros (BD local; si hay pocos, también IGDB)
-//     -> ranking por algoritmo básico
-//     -> (opcional) el LLM elige y explica entre los mejores candidatos
-//
-// Si el usuario aún no tiene datos, se recomiendan los más populares.
 import { createHash } from 'node:crypto';
-import { config } from '../../../../../Downloads/fase7-recomendaciones/GameBoxd/services/game-service/src/config.js';
+import { config } from '../config.js';
 import { igdbQuery } from '../igdb/client.js';
 import { GAME_FIELDS, toGameDto, type IgdbGame } from '../igdb/mapper.js';
-import * as repo from '../../../../../Downloads/fase7-recomendaciones/GameBoxd/services/game-service/src/repositories/recommendations.js';
+import * as repo from '../repositories/recommendations.js';
 import { pickWithLlm } from './llm.js';
 import { basicReason, genreScores, rankCandidates, toRecommendation, topGenres } from './scoring.js';
 import type { Candidate, GenreScore, RecommendationRequest, RecommendationResponse } from './types.js';
 
 const LLM_CANDIDATES = 20; // cuántos candidatos ve el LLM
 
-// ---------- Caché en memoria ----------
-// El mismo perfil (mismos juegos, notas y estados) devuelve el mismo resultado durante
-// unas horas: evita repetir llamadas al LLM, que son lentas y cuestan dinero.
 const cache = new Map<string, { value: RecommendationResponse; expiresAt: number }>();
 
 function cacheKey(req: RecommendationRequest): string {

@@ -1,5 +1,3 @@
-// Lógica del catálogo: decide cuándo preguntar a IGDB y cuándo usar la base de datos.
-// Las rutas solo hablan con este archivo (así en los tests basta con simular este módulo).
 import { config } from '../config.js';
 import { HttpError, IgdbUnavailableError } from '../errors.js';
 import { igdbQuery, sanitizeSearch } from '../igdb/client.js';

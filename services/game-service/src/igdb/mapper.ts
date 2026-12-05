@@ -1,7 +1,3 @@
-// Tipos de IGDB y conversión a nuestro propio formato (DTO).
-// Nunca reenviamos la respuesta de IGDB tal cual: si IGDB cambia, solo se toca este archivo.
-// Usamos snake_case en el JSON, igual que el User & Library Service.
-
 /** Campos que pedimos a IGDB para cada juego. */
 export const GAME_FIELDS =
   'name, summary, first_release_date, cover.image_id, genres.name, platforms.name, total_rating, total_rating_count';

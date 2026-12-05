@@ -1,7 +1,3 @@
-// Envoltorio de fetch para hablar con el API Gateway.
-// - Añade el token automáticamente.
-// - Convierte los errores ({ error: { code, message, details } }) en ApiError.
-// - Si el token caduca (401 con sesión iniciada), avisa a la app con el evento "auth:expired".
 import { clearSession, getToken } from '../auth';
 
 export interface FieldError {

@@ -1,116 +1,116 @@
 # GameBoxd
 
-Aplicación web para gestionar tu biblioteca de videojuegos: buscar juegos, guardarlos con
-su estado (quiero jugarlo, jugando, completado, abandonado), marcar favoritos, valorarlos
-y escribir reseñas, consultar tus estadísticas y recibir recomendaciones personalizadas.
+Web application for managing your video game library: search for games, save them with
+a status (want to play, playing, completed, dropped), mark favourites, rate them and
+write reviews, check your statistics and get personalised recommendations.
 
-Los datos de los juegos vienen de la API de **IGDB**; la biblioteca, valoraciones y
-actividad de cada usuario se guardan en **PostgreSQL**.
+Game data comes from the **IGDB** API; each user's library, ratings and activity are
+stored in **PostgreSQL**.
 
-**Autor:** Juan Salcedo
+**Author:** Juan Salcedo
 
-## Arquitectura
+## Architecture
 
 ```mermaid
 flowchart LR
-    U([Navegador]) --> F[Frontend<br/>nginx + SPA]
+    U([Browser]) --> F[Frontend<br/>nginx + SPA]
     F -->|/api| G[API Gateway<br/>Node.js]
     G --> US[User & Library Service<br/>Python · FastAPI]
     G --> GS[Game Service<br/>Node.js]
     US --> DB[(PostgreSQL)]
     GS --> DB
     GS --> IGDB[[IGDB]]
-    GS -.-> LLM[[OpenAI<br/>opcional]]
+    GS -.-> LLM[[OpenAI<br/>optional]]
 ```
 
-| Componente | Tecnología | Puerto |
+| Component | Technology | Port |
 |---|---|---|
-| Frontend | HTML5, TypeScript, Vite (nginx en Docker) | 5173 local · 8080 Docker |
+| Frontend | HTML5, TypeScript, Vite (nginx in Docker) | 5173 local · 8080 Docker |
 | API Gateway | Node.js, TypeScript, Express 5 | 3000 |
 | User & Library Service | Python 3.12, FastAPI, SQLAlchemy | 8000 |
 | Game Service | Node.js, TypeScript, Express 5 | 3001 |
-| PostgreSQL | 16 | 5433 local · interno en Docker |
+| PostgreSQL | 16 | 5433 local · internal in Docker |
 
-Más detalle: [docs/architecture/arquitectura.md](docs/architecture/arquitectura.md) ·
-[docs/database/modelo-datos.md](docs/database/modelo-datos.md) ·
+More detail: [docs/architecture/architecture.md](docs/architecture/architecture.md) ·
+[docs/database/data-model.md](docs/database/data-model.md) ·
 [docs/api/gateway.openapi.yaml](docs/api/gateway.openapi.yaml)
 
-## Funcionalidades
+## Features
 
-- Registro, inicio de sesión y autenticación con JWT.
-- Búsqueda de juegos en IGDB y ficha de cada juego.
-- Biblioteca personal: estados, favoritos y fechas de inicio y fin.
-- Valoraciones de 0,5 a 5 estrellas y reseñas; reseñas de la comunidad por juego.
-- Estadísticas: juegos por estado, media, géneros más jugados, plataformas y completados por mes.
-- Recomendaciones: algoritmo por géneros favoritos y, opcionalmente, selección y explicación con IA.
+- Sign-up, log-in and JWT authentication.
+- Game search on IGDB and a detail page for each game.
+- Personal library: statuses, favourites, and start and finish dates.
+- Ratings from 0.5 to 5 stars and reviews; community reviews for each game.
+- Statistics: games by status, average rating, most-played genres, platforms and games completed per month.
+- Recommendations: an algorithm based on favourite genres and, optionally, AI-powered selection and explanation.
 
-## Estructura del repositorio
+## Repository structure
 
 ```
 GameBoxd/
 ├── frontend/                     SPA (Vite + TypeScript) + nginx.conf
-├── api-gateway/                  Punto de entrada, JWT, enrutado, orquestación
+├── api-gateway/                  Entry point, JWT, routing, orchestration
 ├── services/
-│   ├── user-library-service/     FastAPI: usuarios, biblioteca, valoraciones, estadísticas
-│   └── game-service/             Catálogo, IGDB, recomendaciones, seed:popular
+│   ├── user-library-service/     FastAPI: users, library, ratings, statistics
+│   └── game-service/             Catalogue, IGDB, recommendations, seed:popular
 ├── db/
 │   ├── init/                     01_schema.sql, 02_seed.sql, 99_migrations.sh
 │   ├── migrations/               03_games_popularity.sql, ...
-│   └── scripts/                  create_db.sql, reset_local.sh (desarrollo local)
-├── docs/                         arquitectura, modelo de datos, OpenAPI
-├── scripts/smoke-test.sh         prueba de integración de todo el sistema
+│   └── scripts/                  create_db.sql, reset_local.sh (local development)
+├── docs/                         architecture, data model, OpenAPI
+├── scripts/smoke-test.sh         end-to-end integration test of the whole system
 ├── docker-compose.yaml
-└── .env.example                  variables para Docker
+└── .env.example                  variables for Docker
 ```
 
-## Requisitos previos
+## Prerequisites
 
-- Credenciales de IGDB: crea una aplicación en <https://dev.twitch.tv/console/apps>
-  (tipo *Confidential*) y copia el **Client ID** y el **Client Secret**.
-- Opcional: una API key de OpenAI para las recomendaciones con IA.
+- IGDB credentials: create an application at <https://dev.twitch.tv/console/apps>
+  (type *Confidential*) and copy the **Client ID** and the **Client Secret**.
+- Optional: an OpenAI API key for AI-powered recommendations.
 
-## Opción A: arrancar con Docker (recomendado)
+## Option A: run with Docker (recommended)
 
-Necesitas Docker y Docker Compose.
+You need Docker and Docker Compose.
 
 ```bash
 cp .env.example .env
-# Edita .env: JWT_SECRET, TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET (y OPENAI_API_KEY si quieres)
-python3 -c "import secrets; print(secrets.token_hex(32))"   # valor para JWT_SECRET
+# Edit .env: JWT_SECRET, TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET (and OPENAI_API_KEY if you want it)
+python3 -c "import secrets; print(secrets.token_hex(32))"   # value for JWT_SECRET
 
 docker compose up --build -d
-docker compose ps                     # espera a que todos estén "healthy"
+docker compose ps                     # wait until every container is "healthy"
 ```
 
-Abre **http://localhost:8080**.
+Open **http://localhost:8080**.
 
-Precarga los juegos populares (pantalla de inicio y recomendaciones):
+Preload popular games (used by the home screen and recommendations):
 
 ```bash
 docker compose exec game-service node dist/scripts/seedPopular.js 300
 ```
 
-Comandos útiles:
+Useful commands:
 
-| Comando | Para qué |
+| Command | Purpose |
 |---|---|
-| `docker compose logs -f api-gateway` | Ver los logs de un servicio |
-| `docker compose down` | Parar (los datos se conservan) |
-| `docker compose down -v` | Parar y **borrar la base de datos** (se recrea al volver a arrancar) |
-| `docker compose up --build -d` | Reconstruir tras cambiar código |
+| `docker compose logs -f api-gateway` | Follow a service's logs |
+| `docker compose down` | Stop (data is kept) |
+| `docker compose down -v` | Stop and **delete the database** (it is recreated on the next start) |
+| `docker compose up --build -d` | Rebuild after changing code |
 
-## Opción B: desarrollo en local
+## Option B: local development
 
-Requisitos: PostgreSQL 16, Python 3.12+ y Node.js 22.
+Requirements: PostgreSQL 16, Python 3.12+ and Node.js 22.
 
-1. **Base de datos**
+1. **Database**
 
    ```bash
    sudo -u postgres psql -p 5433 -f db/scripts/create_db.sql
    ./db/scripts/reset_local.sh
    ```
 
-2. **Servicios**: cada uno con su `.env` (copiado de su `.env.example`) y en su propia terminal.
+2. **Services**: each one with its own `.env` (copied from its `.env.example`) and in its own terminal.
 
    ```bash
    # User & Library Service
@@ -121,7 +121,7 @@ Requisitos: PostgreSQL 16, Python 3.12+ y Node.js 22.
 
    # Game Service
    cd services/game-service && npm install && npm run dev
-   npm run seed:popular            # una vez, para precargar juegos populares
+   npm run seed:popular            # once, to preload popular games
 
    # API Gateway
    cd api-gateway && npm install && npm run dev
@@ -130,63 +130,63 @@ Requisitos: PostgreSQL 16, Python 3.12+ y Node.js 22.
    cd frontend && npm install && npm run dev      # http://localhost:5173
    ```
 
-   El `JWT_SECRET` debe ser el mismo en el User & Library Service y en el API Gateway.
+   `JWT_SECRET` must be the same in the User & Library Service and in the API Gateway.
 
-## Variables de entorno
+## Environment variables
 
-### Docker (`.env` en la raíz)
+### Docker (`.env` in the repository root)
 
-| Variable | Obligatoria | Descripción |
+| Variable | Required | Description |
 |---|---|---|
-| `JWT_SECRET` | Sí | Secreto de firma de los tokens |
-| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Sí | Credenciales de IGDB |
-| `OPENAI_API_KEY` | No | Activa las recomendaciones con IA |
-| `OPENAI_MODEL` | No | Modelo de OpenAI (por defecto `gpt-4o-mini`) |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | No | Base de datos (por defecto `gameboxd` / `gameboxd_user` / `gameboxd_pass`) |
-| `FRONTEND_PORT`, `GATEWAY_PORT` | No | Puertos publicados (8080 y 3000) |
+| `JWT_SECRET` | Yes | Secret used to sign tokens |
+| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Yes | IGDB credentials |
+| `OPENAI_API_KEY` | No | Enables AI-powered recommendations |
+| `OPENAI_MODEL` | No | OpenAI model (default `gpt-4o-mini`) |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | No | Database (defaults `gameboxd` / `gameboxd_user` / `gameboxd_pass`) |
+| `FRONTEND_PORT`, `GATEWAY_PORT` | No | Published ports (8080 and 3000) |
 
-### Local (un `.env` por servicio)
+### Local (one `.env` per service)
 
-| Servicio | Variables |
+| Service | Variables |
 |---|---|
 | User & Library | `DATABASE_URL` (`postgresql+psycopg://...`), `TEST_DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRE_MINUTES`, `SQL_ECHO` |
 | Game Service | `PORT`, `DATABASE_URL` (`postgresql://...`), `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `IGDB_TIMEOUT_MS`, `CATALOG_REFRESH_DAYS`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `LLM_TIMEOUT_MS`, `RECOMMENDATION_CACHE_HOURS` |
 | API Gateway | `PORT`, `USER_SERVICE_URL`, `GAME_SERVICE_URL`, `JWT_SECRET`, `CORS_ORIGIN`, `SERVICE_TIMEOUT_MS` |
 
-Cada servicio tiene su `.env.example` comentado.
+Each service has a commented `.env.example`.
 
 ## API
 
-- **API pública (Gateway):** [docs/api/gateway.openapi.yaml](docs/api/gateway.openapi.yaml) (OpenAPI 3.0).
-  Se puede ver en <https://editor.swagger.io> pegando el fichero.
-- **User & Library Service:** documentación interactiva generada por FastAPI en `http://localhost:8000/docs` (en local).
+- **Public API (Gateway):** [docs/api/gateway.openapi.yaml](docs/api/gateway.openapi.yaml) (OpenAPI 3.0).
+  You can view it at <https://editor.swagger.io> by pasting the file.
+- **User & Library Service:** interactive documentation generated by FastAPI at `http://localhost:8000/docs` (local).
 
-## Pruebas
+## Testing
 
-| Qué | Comando |
+| What | Command |
 |---|---|
-| User & Library Service (pytest contra `gameboxd_test`) | `cd services/user-library-service && pytest -v` |
+| User & Library Service (pytest against `gameboxd_test`) | `cd services/user-library-service && pytest -v` |
 | Game Service (vitest) | `cd services/game-service && npm test` |
-| API Gateway (vitest, con servicios simulados) | `cd api-gateway && npm test` |
-| Tipos del frontend | `cd frontend && npm run typecheck` |
-| **Integración de todo el sistema** | `smoke-test.sh` (Docker) o `./scripts/smoke-test.sh http://localhost:5173` (local) |
+| API Gateway (vitest, with mocked services) | `cd api-gateway && npm test` |
+| Frontend types | `cd frontend && npm run typecheck` |
+| **Whole-system integration** | `smoke-test.sh` (Docker) or `./scripts/smoke-test.sh http://localhost:5173` (local) |
 
-`smoke-test.sh` recorre el flujo completo de un usuario nuevo: registro, login, búsqueda en IGDB,
-añadir a la biblioteca, duplicados, estados, valoraciones, validaciones, estadísticas y recomendaciones.
+`smoke-test.sh` walks through the full flow of a new user: sign-up, log-in, IGDB search,
+adding to the library, duplicates, statuses, ratings, validation, statistics and recommendations.
 
-## Solución de problemas
+## Troubleshooting
 
-| Problema | Solución |
+| Problem | Solution |
 |---|---|
-| `port is already allocated` al hacer `docker compose up` | Para los servicios locales que usan el 3000 o el 8080 (Ctrl+C en sus terminales) |
-| En Docker faltan tablas o columnas nuevas | El volumen de la BD es de una versión anterior: `docker compose down -v` y vuelve a arrancar |
-| `/api/health` responde `degraded` | Mira `docker compose logs <servicio>`; casi siempre es una variable del `.env` |
-| Todas las peticiones con sesión dan 401 | `JWT_SECRET` distinto en el Gateway y en el User & Library Service |
-| La pantalla de inicio no muestra populares | Ejecuta el seed (`npm run seed:popular` o el comando de Docker de arriba) |
-| Las recomendaciones salen sin IA | Normal sin `OPENAI_API_KEY`; con ella, revisa los logs del Game Service |
+| `port is already allocated` on `docker compose up` | Stop the local services using port 3000 or 8080 (Ctrl+C in their terminals) |
+| Tables or new columns are missing in Docker | The database volume is from an older version: run `docker compose down -v` and start again |
+| `/api/health` returns `degraded` | Check `docker compose logs <service>`; it is almost always a `.env` variable |
+| Every authenticated request returns 401 | `JWT_SECRET` differs between the Gateway and the User & Library Service |
+| The home screen shows no popular games | Run the seed (`npm run seed:popular` or the Docker command above) |
+| Recommendations come without AI | Expected without `OPENAI_API_KEY`; if it is set, check the Game Service logs |
 
-## Despliegue real
+## Production deployment
 
-Para producción: imágenes de este `docker-compose`, PostgreSQL gestionado en la nube, HTTPS
-delante de nginx (por ejemplo con un proxy inverso o el balanceador del proveedor) y los secretos
-como variables de entorno del proveedor, nunca en el repositorio.
+For production: the images from this `docker-compose`, a managed cloud PostgreSQL, HTTPS
+in front of nginx (for example with a reverse proxy or the provider's load balancer), and secrets
+as the provider's environment variables, never in the repository.

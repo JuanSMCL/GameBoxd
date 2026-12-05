@@ -1,9 +1,3 @@
-/* =====================================================================
-   GameBoxd - estilos
-   Tema oscuro. Los colores y medidas están en variables (:root): cambiando
-   unas pocas líneas cambias el aspecto de toda la aplicación.
-   ===================================================================== */
-
 :root {
   --bg: #14181c;
   --surface: #1c2228;

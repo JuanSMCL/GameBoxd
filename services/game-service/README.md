@@ -1,70 +1,70 @@
 # Game Service
 
-Microservicio de GameBoxd (Node.js + TypeScript + Express 5): catálogo de
-videojuegos, búsqueda en IGDB e importación de juegos a PostgreSQL.
+GameBoxd microservice (Node.js + TypeScript + Express 5): video game catalogue,
+IGDB search and importing games into PostgreSQL.
 
-## Puesta en marcha (local)
+## Getting started (local)
 
 ```bash
 cd services/game-service
 npm install
-cp .env.example .env      # y pon tu TWITCH_CLIENT_ID y TWITCH_CLIENT_SECRET
+cp .env.example .env      # and set your TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET
 npm run dev               # http://localhost:3001
 ```
 
-| Script | Qué hace |
+| Script | What it does |
 |---|---|
-| `npm run dev` | Arranca en modo desarrollo y se reinicia al guardar |
-| `npm run typecheck` | Comprueba los tipos sin compilar |
-| `npm test` | Tests (IGDB y la BD simulados; no necesitan red ni BD) |
-| `npm run build` + `npm start` | Compila a `dist/` y ejecuta (producción / Docker) |
+| `npm run dev` | Starts in development mode and restarts on save |
+| `npm run typecheck` | Checks types without compiling |
+| `npm test` | Tests (IGDB and the database are mocked; no network or database needed) |
+| `npm run build` + `npm start` | Compiles to `dist/` and runs it (production / Docker) |
 
-## Estructura
+## Structure
 
 ```
 src/
-├── server.ts               arranca el servidor
-├── app.ts                  crea la app Express (rutas, /health, errores)
-├── config.ts               variables del .env
-├── db.ts                   pool de PostgreSQL
-├── errors.ts               HttpError, formato de errores, parseId
+├── server.ts               starts the server
+├── app.ts                  creates the Express app (routes, /health, errors)
+├── config.ts               variables from .env
+├── db.ts                   PostgreSQL pool
+├── errors.ts               HttpError, error format, parseId
 ├── igdb/
-│   ├── auth.ts             token de Twitch (client credentials) con caché
-│   ├── client.ts           peticiones a IGDB: timeout, reintento en 401
-│   └── mapper.ts           respuesta de IGDB -> nuestro formato (DTO)
+│   ├── auth.ts             Twitch token (client credentials) with caching
+│   ├── client.ts           IGDB requests: timeout, retry on 401
+│   └── mapper.ts           IGDB response -> our format (DTO)
 ├── repositories/
-│   └── games.ts            SQL de games, genres, platforms (upsert en transacción)
+│   └── games.ts            SQL for games, genres, platforms (upsert in a transaction)
 ├── services/
-│   └── catalog.ts          lógica: cuándo usar IGDB y cuándo la BD
+│   └── catalog.ts          logic: when to use IGDB and when to use the database
 └── routes/
-    └── games.ts            endpoints /games
+    └── games.ts            /games endpoints
 tests/                      vitest + supertest
 ```
 
-Capas: **routes** (HTTP) → **services** (lógica) → **igdb** / **repositories** (datos).
-Cada capa solo habla con la de debajo.
+Layers: **routes** (HTTP) → **services** (logic) → **igdb** / **repositories** (data).
+Each layer only talks to the one below it.
 
 ## Endpoints
 
-| Método | Ruta | Descripción |
+| Method | Path | Description |
 |---|---|---|
-| GET | `/health` | Estado del servicio y la BD |
-| GET | `/games/search?q=&limit=` | Buscar en IGDB (no guarda nada) |
-| GET | `/games/genres` | Géneros de IGDB (caché 24 h) |
-| GET | `/games/platforms` | Plataformas de IGDB (caché 24 h) |
-| GET | `/games/igdb/:igdbId` | Detalle desde IGDB |
-| POST | `/games/import` | `{ "igdb_id": 1942 }` → guarda o actualiza en la BD y devuelve el juego local con su `id` |
-| GET | `/games/:id` | Juego guardado en la BD (con géneros y plataformas) |
-| GET | `/games?page=&page_size=&sort=title\|popular` | Catálogo local paginado |
-| POST | `/recommendations` | Recomendaciones a partir del perfil que envía el Gateway (Fase 7) |
+| GET | `/health` | Service and database status |
+| GET | `/games/search?q=&limit=` | Search IGDB (stores nothing) |
+| GET | `/games/genres` | IGDB genres (24 h cache) |
+| GET | `/games/platforms` | IGDB platforms (24 h cache) |
+| GET | `/games/igdb/:igdbId` | Details from IGDB |
+| POST | `/games/import` | `{ "igdb_id": 1942 }` → saves or updates it in the database and returns the local game with its `id` |
+| GET | `/games/:id` | Game stored in the database (with genres and platforms) |
+| GET | `/games?page=&page_size=&sort=title\|popular` | Paginated local catalogue |
+| POST | `/recommendations` | Recommendations based on the profile sent by the Gateway (Phase 7) |
 
-Errores: siempre `{ "error": { "code": "...", "message": "..." } }`.
-IGDB caído → 503 `IGDB_UNAVAILABLE`.
+Errors: always `{ "error": { "code": "...", "message": "..." } }`.
+IGDB down → 503 `IGDB_UNAVAILABLE`.
 
-## Decisiones
+## Design decisions
 
-- Este servicio es el **único** que escribe en `games`, `genres`, `platforms`, `game_genres` y `game_platforms`.
-- `/games/import` es idempotente y no vuelve a llamar a IGDB si el juego se sincronizó hace menos de `CATALOG_REFRESH_DAYS`.
-- Si IGDB no responde pero el juego ya estaba guardado, `/games/import` devuelve la copia local.
-- El JSON usa `snake_case`, igual que el User & Library Service.
-- Las credenciales de Twitch solo están en el `.env` de este servicio.
+- This service is the **only** one that writes to `games`, `genres`, `platforms`, `game_genres` and `game_platforms`.
+- `/games/import` is idempotent and does not call IGDB again if the game was synced less than `CATALOG_REFRESH_DAYS` ago.
+- If IGDB does not respond but the game was already stored, `/games/import` returns the local copy.
+- JSON uses `snake_case`, the same as the User & Library Service.
+- The Twitch credentials live only in this service's `.env`.

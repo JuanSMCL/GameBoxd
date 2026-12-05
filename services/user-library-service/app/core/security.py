@@ -1,4 +1,3 @@
-"""Hash de contraseñas (bcrypt) y tokens JWT (PyJWT)."""
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -8,16 +7,10 @@ from app.core.config import settings
 
 
 def hash_password(password: str) -> str:
-    """Devuelve el hash bcrypt (incluye la sal) listo para guardar en users.password."""
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    """Compara una contraseña con su hash.
-
-    Devuelve False (en vez de lanzar una excepción) si el hash no es un bcrypt
-    válido, como los placeholders del seed.
-    """
     try:
         return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
     except ValueError:

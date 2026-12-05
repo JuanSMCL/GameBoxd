@@ -33,11 +33,6 @@ const CANDIDATE_COLUMNS = `
     '[]'
   ) AS genres`;
 
-/**
- * Juegos del catálogo local que tienen al menos uno de los géneros indicados,
- * sin los que el usuario ya tiene. El catálogo local se llena con seed:popular
- * y con los juegos que importan todos los usuarios.
- */
 export async function candidatesByGenres(
   genreIgdbIds: number[],
   excludeGameIgdbIds: number[],

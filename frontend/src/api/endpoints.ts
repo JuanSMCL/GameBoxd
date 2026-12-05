@@ -1,9 +1,7 @@
-// Una función por endpoint del Gateway. Las vistas usan SOLO estas funciones,
-// nunca fetch directamente: si cambia una URL, se cambia en un único sitio.
 import type {
   GameRatings, IgdbGame, LibraryEntry, LocalGameListItem, Named, Page, Rating, RecommendationResponse,
   Stats, Status, TokenResponse, User,
-} from '../../../../Downloads/fase7-recomendaciones/GameBoxd/frontend/src/types';
+} from '../types';
 import { api } from './client';
 
 // ---------- Auth ----------

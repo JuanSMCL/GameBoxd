@@ -1,7 +1,3 @@
-// Verificación del JWT en el Gateway.
-// El token lo crea el User & Library Service (PyJWT, HS256) al hacer login;
-// aquí se comprueba con el MISMO JWT_SECRET. Así una petición sin token válido
-// se rechaza antes de llegar a ningún microservicio.
 import type { RequestHandler } from 'express';
 import { jwtVerify } from 'jose';
 import { config } from './config.js';

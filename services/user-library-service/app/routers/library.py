@@ -13,10 +13,6 @@ router = APIRouter(prefix="/library", tags=["library"])
 
 
 def get_own_entry(db: DbSession, user: User, entry_id: int) -> LibraryEntry:
-    """Devuelve la entrada SOLO si pertenece al usuario del token.
-
-    Si es de otro usuario respondemos 404 (no 403) para no revelar que existe.
-    """
     entry = db.get(LibraryEntry, entry_id)
     if entry is None or entry.user_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Entrada de biblioteca no encontrada")

@@ -1,6 +1,3 @@
-// Token de acceso a IGDB con el flujo "client credentials" de Twitch.
-// El token dura semanas: se guarda en memoria y solo se pide otro cuando caduca
-// (o cuando IGDB responde 401, ver client.ts).
 import { config } from '../config.js';
 import { IgdbUnavailableError } from '../errors.js';
 

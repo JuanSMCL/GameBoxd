@@ -1,5 +1,4 @@
-// Punto de entrada del frontend: dibuja la estructura (cabecera + contenido),
-// registra las rutas y arranca el router.
+// Punto de entrada del frontend: dibuja la estructura (cabecera + contenido), registra las rutas y arranca el router.
 import './styles.css';
 import * as API from './api/endpoints';
 import { clearSession, getCurrentUser, isLoggedIn, setCurrentUser } from './auth';

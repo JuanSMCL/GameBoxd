@@ -1,16 +1,3 @@
-// Crea la aplicación Express del Gateway (sin arrancarla, para poder testearla).
-//
-// Tabla de rutas:
-//   /api/auth/*                     -> User & Library  (pública)
-//   GET /api/games/:id/ratings      -> User & Library  (pública)
-//   /api/users|library|ratings|stats -> User & Library (requiere token)
-//   POST /api/library, /api/ratings -> orquestación Game Service + User & Library
-//   /api/games/*                    -> Game Service    (pública)
-//   GET /api/recommendations        -> orquestación User & Library + Game Service (requiere token)
-//
-// EL ORDEN IMPORTA: Express usa la primera ruta que coincide. Por eso
-// /api/games/:id/ratings va ANTES que /api/games, y los POST orquestados
-// ANTES que el reenvío genérico de /api/library y /api/ratings.
 import cors from 'cors';
 import express from 'express';
 import { requireAuth } from './auth.js';

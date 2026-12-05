@@ -1,7 +1,3 @@
-// Endpoints /games.
-// IMPORTANTE: el orden importa. Las rutas fijas (/search, /genres, /platforms, /igdb/...)
-// van ANTES que /:id; si no, Express trataría "search" como si fuera un id.
-// Express 5 pasa automáticamente al errorHandler los errores lanzados en funciones async.
 import { Router } from 'express';
 import { HttpError, parseId } from '../errors.js';
 import * as catalog from '../services/catalog.js';

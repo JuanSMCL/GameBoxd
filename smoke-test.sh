@@ -1,16 +1,4 @@
 #!/usr/bin/env bash
-# =====================================================================
-# smoke-test.sh - Prueba de integración de TODO el sistema
-# =====================================================================
-# Recorre el flujo completo de un usuario pasando por el frontend (nginx)
-# -> API Gateway -> microservicios -> PostgreSQL / IGDB.
-#
-#   ./scripts/smoke-test.sh                          (Docker: http://localhost:8080)
-#   ./scripts/smoke-test.sh http://localhost:5173    (desarrollo local con Vite)
-#
-# Crea un usuario nuevo en cada ejecución, así que se puede repetir.
-# Necesita: curl y python3.
-# =====================================================================
 set -u
 
 BASE="${1:-http://localhost:8080}"

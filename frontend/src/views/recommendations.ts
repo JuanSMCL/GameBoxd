@@ -3,7 +3,7 @@ import * as API from '../api/endpoints';
 import { emptyState, errorBox, loading } from '../components/feedback';
 import { cover } from '../components/gameCard';
 import { h, yearOf } from '../dom';
-import type { Recommendation, RecommendationResponse } from '../../../../Downloads/fase7-recomendaciones/GameBoxd/frontend/src/types';
+import type { Recommendation, RecommendationResponse } from '../types';
 
 function sourceText(data: RecommendationResponse): string {
   const genres = data.top_genres.map((g) => g.name).join(', ');

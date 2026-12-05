@@ -1,9 +1,9 @@
 # Frontend
 
-SPA de GameBoxd en HTML5 + TypeScript, sin framework, con Vite como servidor de
-desarrollo y empaquetador.
+GameBoxd SPA in HTML5 + TypeScript, with no framework, using Vite as the development
+server and bundler.
 
-## Puesta en marcha (local)
+## Getting started (local)
 
 ```bash
 cd frontend
@@ -11,53 +11,53 @@ npm install
 npm run dev               # http://localhost:5173
 ```
 
-Tienen que estar arrancados el API Gateway (3000) y, detrás, los dos microservicios.
-En desarrollo, Vite reenvía `/api/*` al Gateway (ver `vite.config.ts`), así que el
-frontend nunca escribe el host del backend.
+The API Gateway (3000) and, behind it, both microservices must be running.
+In development, Vite forwards `/api/*` to the Gateway (see `vite.config.ts`), so the
+frontend never hard-codes the backend host.
 
-| Script | Qué hace |
+| Script | What it does |
 |---|---|
-| `npm run dev` | Servidor de desarrollo con recarga automática |
-| `npm run typecheck` | Comprueba los tipos |
-| `npm run build` | Comprueba tipos y genera la versión de producción en `dist/` |
-| `npm run preview` | Sirve `dist/` para probar la versión de producción |
+| `npm run dev` | Development server with hot reload |
+| `npm run typecheck` | Checks types |
+| `npm run build` | Checks types and builds the production version into `dist/` |
+| `npm run preview` | Serves `dist/` to try the production build |
 
-## Estructura
+## Structure
 
 ```
-index.html               página única; todo se dibuja dentro de #app
+index.html               single page; everything is rendered inside #app
 src/
-├── main.ts              cabecera, registro de rutas y arranque
-├── router.ts            router por hash (#/library, #/game/1942) con rutas protegidas
-├── auth.ts              token en localStorage y usuario actual
-├── types.ts             tipos de las respuestas de la API
-├── dom.ts               h() para crear elementos de forma segura, debounce, fechas
-├── styles.css           tema oscuro (variables en :root)
+├── main.ts              header, route registration and start-up
+├── router.ts            hash router (#/library, #/game/1942) with protected routes
+├── auth.ts              token in localStorage and current user
+├── types.ts             types for the API responses
+├── dom.ts               h() to create elements safely, debounce, dates
+├── styles.css           dark theme (variables in :root)
 ├── api/
-│   ├── client.ts        fetch + token + errores (ApiError) + sesión caducada
-│   └── endpoints.ts     una función por endpoint del Gateway
-├── components/          piezas reutilizables
-│   ├── gameCard.ts      portada, tarjeta y rejilla de juegos
-│   ├── rating.ts        estrellas y selector de puntuación (0.5 a 5)
-│   ├── status.ts        estados de la biblioteca (etiquetas y selector)
-│   └── feedback.ts      cargando, errores, avisos (toast) y estados vacíos
-└── views/               una función por pantalla
-    ├── auth.ts          #/login y #/register
-    ├── home.ts          #/          resumen, jugando ahora, populares
-    ├── search.ts        #/search    búsqueda en IGDB
-    ├── gameDetail.ts    #/game/:igdbId  detalle, biblioteca, valoración, reseñas
-    ├── library.ts       #/library   filtros, estado, favorito, quitar
-    ├── reviews.ts       #/reviews   mis valoraciones
-    └── stats.ts         #/stats     estadísticas con gráficos de barras en CSS
+│   ├── client.ts        fetch + token + errors (ApiError) + expired session
+│   └── endpoints.ts     one function per Gateway endpoint
+├── components/          reusable pieces
+│   ├── gameCard.ts      cover, card and game grid
+│   ├── rating.ts        stars and score picker (0.5 to 5)
+│   ├── status.ts        library statuses (labels and picker)
+│   └── feedback.ts      loading, errors, toasts and empty states
+└── views/               one function per screen
+    ├── auth.ts          #/login and #/register
+    ├── home.ts          #/          overview, playing now, popular
+    ├── search.ts        #/search    IGDB search
+    ├── gameDetail.ts    #/game/:igdbId  details, library, rating, reviews
+    ├── library.ts       #/library   filters, status, favourite, remove
+    ├── reviews.ts       #/reviews   my ratings
+    └── stats.ts         #/stats     statistics with CSS bar charts
 ```
 
-## Decisiones
+## Design decisions
 
-- **Sin framework**: vistas como funciones que reciben un contenedor y lo rellenan.
-- **Router por hash**: no necesita configuración en el servidor y cada pantalla tiene su URL.
-- **Seguridad (XSS)**: los datos de la API se insertan siempre como texto (`h()` / `textContent`),
-  nunca con `innerHTML`. Una reseña con `<script>` se muestra como texto.
-- **Errores**: el Gateway devuelve siempre `{ error: { code, message, details } }`;
-  `ApiError` lo transforma y `errorBox()` lo muestra (con los campos inválidos, si los hay).
-- **Sesión caducada**: ante un 401 con sesión iniciada se borra el token y se vuelve al login.
-- **Añadir y valorar desde la búsqueda**: se envía `igdb_id` y el Gateway importa el juego.
+- **No framework**: views are functions that receive a container and fill it.
+- **Hash router**: needs no server configuration and every screen has its own URL.
+- **Security (XSS)**: API data is always inserted as text (`h()` / `textContent`),
+  never with `innerHTML`. A review containing `<script>` is shown as plain text.
+- **Errors**: the Gateway always returns `{ error: { code, message, details } }`;
+  `ApiError` converts it and `errorBox()` displays it (including invalid fields, if any).
+- **Expired session**: on a 401 while logged in, the token is cleared and the user is sent back to the login page.
+- **Adding and rating from search**: the client sends `igdb_id` and the Gateway imports the game.

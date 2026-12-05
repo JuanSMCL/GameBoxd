@@ -1,10 +1,4 @@
-// Recomendaciones con LLM (OpenAI). Es OPCIONAL: si no hay API key, falla o tarda
-// demasiado, devuelve null y se usa el algoritmo básico.
-//
-// Clave del diseño: el LLM NO inventa juegos. Recibe una lista de candidatos (que ya
-// existen en IGDB, elegidos por el algoritmo básico) y solo puede ELEGIR de esa lista y
-// EXPLICAR por qué. Después se comprueba que cada juego elegido está en la lista.
-import { config } from '../../../../../Downloads/fase7-recomendaciones/GameBoxd/services/game-service/src/config.js';
+import { config } from '../config.js';
 import { toRecommendation } from './scoring.js';
 import type { GenreScore, ProfileItem, RankedCandidate, Recommendation } from './types.js';
 

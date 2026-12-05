@@ -1,12 +1,4 @@
 // GET /api/recommendations
-//
-// Orquestación de 3 llamadas:
-//   1. User & Library: GET /library      (biblioteca del usuario)
-//   2. User & Library: GET /ratings/me   (sus valoraciones)        <- 1 y 2 en paralelo
-//   3. Game Service:   POST /recommendations { items: perfil }
-//
-// El Game Service recibe el perfil ya montado: así nunca accede a datos de usuarios.
-// Query opcional: ?refresh=1 (ignorar caché) · ?llm=0 (solo algoritmo básico)
 import type { RequestHandler } from 'express';
 import { callService, sendUpstream, type ServiceTarget } from './services.js';
 

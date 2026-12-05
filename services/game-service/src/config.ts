@@ -1,5 +1,3 @@
-// Lee el .env y comprueba al arrancar que no falta nada.
-// En Docker (fase 8) se usan las mismas variables con otros valores.
 import 'dotenv/config';
 
 function required(name: string): string {

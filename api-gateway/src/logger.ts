@@ -1,5 +1,4 @@
 // Registro de cada petición en consola: GET /api/library -> 200 (12 ms)
-// Muy útil para ver qué llega al Gateway cuando el frontend no hace lo que esperas.
 import type { RequestHandler } from 'express';
 
 export const requestLogger: RequestHandler = (req, res, next) => {

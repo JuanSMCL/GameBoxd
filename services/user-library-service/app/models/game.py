@@ -1,9 +1,3 @@
-"""Tablas del catálogo.
-
-Son PROPIEDAD del Game Service: este servicio solo las LEE (para devolver
-los datos del juego junto a la biblioteca y para las estadísticas).
-Nunca insertes ni modifiques juegos desde aquí.
-"""
 from datetime import date, datetime
 
 from sqlalchemy import BigInteger, Column, ForeignKey, String, Table, Text

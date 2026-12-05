@@ -14,12 +14,6 @@ export interface UpstreamResponse {
   body: unknown; // JSON ya convertido, texto, o null si no hay cuerpo
 }
 
-/**
- * Hace una petición a un microservicio.
- * - Servicio apagado o inaccesible -> 502 SERVICE_UNAVAILABLE
- * - Servicio que no responde a tiempo -> 504 SERVICE_TIMEOUT
- * - Errores 4xx/5xx del servicio -> se devuelven con el formato común
- */
 export async function callService(
   service: ServiceTarget,
   path: string,

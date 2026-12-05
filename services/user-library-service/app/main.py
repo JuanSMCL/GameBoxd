@@ -1,9 +1,3 @@
-"""Punto de entrada del User & Library Service.
-
-Arrancar en desarrollo (desde services/user-library-service/):
-    uvicorn app.main:app --reload --port 8000
-Documentación interactiva (OpenAPI 3): http://localhost:8000/docs
-"""
 from fastapi import FastAPI, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
